@@ -94,6 +94,10 @@
   .checklist label:has(input:checked){background:#eef6ef; border-color:#bcdcc3}
   input[type=checkbox]{accent-color:var(--accent); width:18px; height:18px}
 
+  .niveaus{display:flex; flex-wrap:wrap; gap:6px 18px; padding:6px 4px 8px}
+  .grid .niveaus label{display:flex; gap:6px; align-items:center; cursor:pointer; font-size:.95rem;
+    padding:0; background:none; border:none; font-weight:400}
+
   .notice{padding:10px 12px; border-radius:8px; font-size:.92rem; margin-top:12px}
   .notice.warn{background:var(--warn-soft); color:#7a3517}
   .notice.ok{background:#e6f3e9; color:#1f5a2b}
@@ -206,7 +210,7 @@
     <!-- STAP 3 -->
     <section class="card" id="s3" data-step="Stap 3 · Leerplandoelen">
       <h3><span class="num">3</span>Welke leerplandoelen horen hierbij?</h3>
-      <p class="hint">Zoek de doelen op in het leerplan dat de school gebruikt. Noteer ze letterlijk, met de code, en schrijf ernaast het bijhorende minimumdoel uit.</p>
+      <p class="hint">Zoek de doelen op in het leerplan dat de school gebruikt. Noteer ze letterlijk, met de code, en schrijf ernaast het bijhorende minimumdoel uit, ook met de code.</p>
       <div class="inline-field"><label for="f_leerplan">Leerplan van de school:</label><input type="text" id="f_leerplan" data-f="s2_leerplan"></div>
       <div class="tablewrap"><table data-table="doelen"></table></div>
       <div class="table-actions"><button class="btn small" data-add="doelen">+ Doel toevoegen</button></div>
@@ -229,8 +233,14 @@
       <h4>4b. Zo zou ik het evalueren</h4>
       <div class="grid">
         <label>Omschrijf welke aanpassingen of toevoegingen je zou maken om de evaluatie nog beter bij de doelen te laten aansluiten.</label><div class="cell"><textarea data-f="s3_aanpassing" rows="3"></textarea></div>
-        <label for="f_niveau">Op welk kennisniveau wil je de evaluatie inplannen?</label><div class="cell"><select id="f_niveau" data-f="s3_niveau">
-          <option value="">Kies een niveau …</option><option>Kennis</option><option>Inzicht</option><option>Toepassing</option><option>Integratie</option></select></div>
+        <label>Hoe sluiten jouw doelen aan op kennis-, inzichts-, toepassings- en/of integratieniveau?<span class="sub">Duid alle niveaus aan die in je reeks voorkomen en licht toe welke doelen bij welk niveau horen.</span></label><div class="cell">
+          <div class="niveaus">
+            <label><input type="checkbox" data-f="s3_niv_Kennis" data-group="s3_niveau"> Kennis</label>
+            <label><input type="checkbox" data-f="s3_niv_Inzicht" data-group="s3_niveau"> Inzicht</label>
+            <label><input type="checkbox" data-f="s3_niv_Toepassing" data-group="s3_niveau"> Toepassing</label>
+            <label><input type="checkbox" data-f="s3_niv_Integratie" data-group="s3_niveau"> Integratie</label>
+          </div>
+          <textarea data-f="s3_niveau_uitleg" rows="3" placeholder="Bv. doel 1 en 2: kennis; doel 3: toepassing …" aria-label="Toelichting bij de niveaus"></textarea></div>
       </div>
     </section>
 
@@ -308,9 +318,10 @@
   /* ---------- Tabeldefinities ---------- */
   const TABLES = {
     doelen: { cols:[
-        {key:'code', label:'Code', type:'text', width:'110px'},
+        {key:'code', label:'Code leerplandoel', type:'text', width:'110px'},
         {key:'doel', label:'Leerplandoel (letterlijk)', type:'area'},
-        {key:'min',  label:'Minimumdoel', type:'area', width:'32%'} ],
+        {key:'mincode', label:'Code minimumdoel', type:'text', width:'110px'},
+        {key:'min',  label:'Minimumdoel', type:'area', width:'30%'} ],
       initial:4, empty:{} },
     lesdoelen: { cols:[ {key:'lesdoel', label:'Concreet lesdoel', type:'area'} ], initial:3, numbered:true },
     cursus: { cols:[
@@ -434,10 +445,14 @@
   /* ---------- Voortgang ---------- */
   function sectionProgress(sec){
     let total=0, done=0;
+    const groups = {};
     $$('[data-f]', sec).forEach(el => {
+      const g = el.dataset.group;
+      if(g){ groups[g] = groups[g] || el.checked; return; }   // een groep vinkjes telt als één vraag
       total++;
       if(el.type==='checkbox' ? el.checked : el.value.trim()) done++;
     });
+    Object.values(groups).forEach(v => { total++; if(v) done++; });
     $$('table[data-table]', sec).forEach(t => {
       const id = t.dataset.table, rows = state.tables[id]||[];
       total++;
@@ -524,6 +539,8 @@
     if(f.s3_kunnen && !f.s1_kunnen) f.s1_kunnen = f.s3_kunnen;          // oud 3b → Situering
     if(f.s7_1 && !f.s2_bezit) f.s2_bezit = f.s7_1;                      // oud voorkennis → nieuwe eerste vraag
     if(f.s7_3 && !f.s2_nietvoldoen) f.s2_nietvoldoen = f.s7_3;
+    if(f.s3_niveau && NIVEAUS.includes(f.s3_niveau)){ f['s3_niv_'+f.s3_niveau] = true; } // oud keuzemenu → vinkjes
+    delete f.s3_niveau;
     const t = data.tables || {};
     (t.doelen||[]).forEach(r => { if(typeof r.min==='boolean') r.min = r.min ? 'ja' : ''; });
     (t.cursus||[]).forEach(r => {                                        // hoofdstuk/pagina bewaren in cursusmateriaal
